@@ -90,3 +90,62 @@ export function mover(lista, de, para) {
   copia.splice(para, 0, item);
   return copia;
 }
+
+// ---------- menu de abas reordenável ----------
+export const ABAS = ['diario', 'hub', 'lab', 'assistente', 'code', 'polites'];
+
+// Normaliza a ordem salva do menu: só abas conhecidas, sem repetição, e
+// abas novas entram no fim — ordem antiga nunca esconde aba nova.
+export function normalizarOrdemMenu(ordem) {
+  const vistas = [];
+  for (const aba of Array.isArray(ordem) ? ordem : []) {
+    if (ABAS.includes(aba) && !vistas.includes(aba)) vistas.push(aba);
+  }
+  for (const aba of ABAS) if (!vistas.includes(aba)) vistas.push(aba);
+  return vistas;
+}
+
+// ---------- polites: aberturas e fechamentos por dia de pregão ----------
+const textoCurto = (v, max) => String(v ?? '').trim().slice(0, max);
+
+export function limparBlocoPolites(b) {
+  if (!b || typeof b !== 'object') return null;
+  const resumo = textoCurto(b.resumo, 2000);
+  const numeros = (Array.isArray(b.numeros) ? b.numeros : [])
+    .map((n) => ({ rotulo: textoCurto(n && n.rotulo, 80), valor: textoCurto(n && n.valor, 80) }))
+    .filter((n) => n.rotulo && n.valor)
+    .slice(0, 12);
+  if (!resumo && !numeros.length) return null;
+  return { resumo, numeros };
+}
+
+export function limparDiaPolites(d) {
+  if (!d || typeof d !== 'object' || !dataOk(d.data)) return null;
+  const abertura = limparBlocoPolites(d.abertura);
+  const fechamento = limparBlocoPolites(d.fechamento);
+  if (!abertura && !fechamento) return null;
+  return { data: d.data, abertura, fechamento };
+}
+
+// Mescla da rotina de polites: abertura e fechamento do mesmo dia se
+// completam sem apagar o bloco que já existe; mantém os últimos 7 dias
+// de pregão, mais recente primeiro. Dia sem pregão simplesmente não entra.
+export function alimentarPolites(dias, novos, limite = 7) {
+  const porData = new Map();
+  for (const d of Array.isArray(dias) ? dias : []) {
+    const limpo = limparDiaPolites(d);
+    if (limpo) porData.set(limpo.data, limpo);
+  }
+  let atualizados = 0;
+  for (const n of Array.isArray(novos) ? novos : []) {
+    const limpo = limparDiaPolites(n);
+    if (!limpo) continue;
+    const atual = porData.get(limpo.data) || { data: limpo.data, abertura: null, fechamento: null };
+    if (limpo.abertura) atual.abertura = limpo.abertura;
+    if (limpo.fechamento) atual.fechamento = limpo.fechamento;
+    porData.set(limpo.data, atual);
+    atualizados++;
+  }
+  const ordenados = [...porData.values()].sort((a, b) => b.data.localeCompare(a.data)).slice(0, limite);
+  return { dias: ordenados, atualizados };
+}

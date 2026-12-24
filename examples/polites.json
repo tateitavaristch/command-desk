@@ -1,0 +1,28 @@
+{
+  "dias": [
+    {
+      "data": "2026-01-05",
+      "abertura": {
+        "resumo": "Abertura de exemplo: futuros estáveis e agenda leve.",
+        "numeros": [
+          {
+            "rotulo": "Índice futuro",
+            "valor": "+0,10%"
+          }
+        ]
+      }
+    },
+    {
+      "data": "2026-01-05",
+      "fechamento": {
+        "resumo": "Fechamento de exemplo: índice perto da máxima do dia.",
+        "numeros": [
+          {
+            "rotulo": "Índice",
+            "valor": "100.000 pts (+0,50%)"
+          }
+        ]
+      }
+    }
+  ]
+}

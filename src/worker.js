@@ -3,7 +3,7 @@
 // Segurança: coloque o Worker atrás de um controle de acesso (ex.:
 // Cloudflare Access restrito ao seu e-mail). Opcionalmente defina o
 // segredo WRITE_TOKEN para exigir Authorization: Bearer nas escritas.
-import { alimentarAcoes, dataOk } from './core.js';
+import { alimentarAcoes, alimentarPolites, dataOk } from './core.js';
 
 const json = (o, s = 200) =>
   new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
@@ -22,7 +22,7 @@ export default {
   async fetch(req, env) {
     const u = new URL(req.url);
 
-    if (u.pathname === '/health') return json({ ok: true, app: 'command-desk', version: '0.1.0' });
+    if (u.pathname === '/health') return json({ ok: true, app: 'command-desk', version: '0.2.0' });
 
     if (u.pathname === '/api/estado') {
       if (!env.ESTADO) return json({ erro: 'KV ESTADO não ligado' }, 503);
@@ -58,6 +58,22 @@ export default {
       const novo = { rev: revAtual + 1, atualizado_em: new Date().toISOString(), dados };
       await env.ESTADO.put('estado', JSON.stringify(novo));
       return json({ ok: true, adicionadas, rev: novo.rev });
+    }
+
+    if (u.pathname === '/api/polites/alimentar') {
+      if (req.method !== 'POST') return json({ erro: 'método' }, 405);
+      if (!env.ESTADO) return json({ erro: 'KV ESTADO não ligado' }, 503);
+      if (!autorizado(req, env)) return json({ erro: 'não autorizado' }, 401);
+      const b = await req.json().catch(() => null);
+      if (!b || !Array.isArray(b.dias) || b.dias.length > 14) return json({ erro: 'alimentar inválido' }, 400);
+      const atual = await lerEstado(env);
+      const dados = atual && atual.dados ? atual.dados : {};
+      const { dias, atualizados } = alimentarPolites(dados.polites || [], b.dias);
+      dados.polites = dias;
+      const revAtual = atual && Number.isInteger(atual.rev) ? atual.rev : 0;
+      const novo = { rev: revAtual + 1, atualizado_em: new Date().toISOString(), dados };
+      await env.ESTADO.put('estado', JSON.stringify(novo));
+      return json({ ok: true, atualizados, rev: novo.rev });
     }
 
     if (env.ASSETS) return env.ASSETS.fetch(req);

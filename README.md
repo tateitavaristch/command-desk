@@ -1,6 +1,6 @@
 # Command Desk — painel pessoal editável e persistente
 
-Um painel pessoal de página inicial que junta, numa tela só, o dia de hoje, as ações que não podem se perder, decisões, registro diário, grade semanal, links por assunto e um laboratório de ideias — tudo editável na própria página e persistente entre visitas.
+Um painel pessoal de página inicial que junta, numa tela só, o dia de hoje, as ações que não podem se perder, decisões, registro diário, grade semanal, links por assunto, um laboratório de ideias e os dias de pregão — tudo editável na própria página e persistente entre visitas.
 
 ## Síntese
 
@@ -20,9 +20,10 @@ O projeto nasceu do uso diário real de um painel pessoal como página inicial e
 - **Hub** — links separados por assunto em seções coloridas; arrastar para reordenar dentro da seção, excluir e incluir mantendo o padrão visual.
 - **LAB** — tabela de ativos/ideias congelados, arquivados e backlog estratégico, editável por inteiro (incluir, excluir, reordenar).
 - **Assistente** — caixa de mensagens e anotações com ponto de integração para um assistente externo ler e responder (rotina agendada, por exemplo).
+- **Polites** — aberturas e fechamentos da última semana de pregão, um bloco retrátil por dia, só resumo e números-chave; alimentado pela rotina (`POST /api/polites/alimentar`), mantendo os últimos 7 dias de pregão.
 - **Code** — estado, sincronização e exportação/importação do painel em JSON.
 - **Acesso Rápido** no cabeçalho, arrastável, com inclusão e exclusão de botões.
-- Menu ☰ sem rótulo; cada aba abre em janela solta (`?aba=hub`, `?aba=lab` etc.).
+- Menu ☰ sem rótulo, **reordenável arrastando pela alça** (mouse e toque, ordem persistente); cada aba abre em janela solta (`?aba=hub`, `?aba=polites` etc.).
 
 ## Como rodar
 
@@ -35,7 +36,7 @@ npx wrangler kv namespace create ESTADO   # cole o id em wrangler.toml
 npx wrangler deploy
 ```
 
-O Worker serve os arquivos de `public/`, expõe `GET/PUT /api/estado` (com controle de revisão, para uma janela velha não apagar edição de outra), `POST /api/acoes/alimentar` para a rotina diária e `GET /health`.
+O Worker serve os arquivos de `public/`, expõe `GET/PUT /api/estado` (com controle de revisão, para uma janela velha não apagar edição de outra), `POST /api/acoes/alimentar` e `POST /api/polites/alimentar` para a rotina diária e `GET /health`.
 
 > **Autenticação:** o painel guarda dados pessoais. Antes de expor a URL, coloque-o atrás de um controle de acesso (por exemplo, Cloudflare Access restrito ao seu e-mail) e, se quiser, defina o segredo `WRITE_TOKEN` para exigir `Authorization: Bearer <token>` nas escritas da API.
 
@@ -46,7 +47,7 @@ Uma rotina agendada (cron, GitHub Actions, agendador do sistema) pode, toda manh
 1. `PUT /api/estado` com o bloco `hoje` do dia (agenda, prioridades, pendências);
 2. `POST /api/acoes/alimentar` com as ações do dia — a mescla não duplica (por chave ou título) e nunca apaga tarefa aberta de dias anteriores.
 
-Exemplo de carga em `examples/alimentacao-diaria.json`.
+Exemplos de carga em `examples/alimentacao-diaria.json` e `examples/polites.json`. A abertura e o fechamento do mesmo dia se completam sem apagar o bloco já registrado.
 
 ## Estrutura
 

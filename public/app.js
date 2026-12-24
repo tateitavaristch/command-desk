@@ -42,7 +42,32 @@ const SEMENTE = {
   ],
   inbox: [],
   recolhidas: {},
+  menuOrdem: ['diario', 'hub', 'lab', 'assistente', 'code', 'polites'],
+  polites: diasPolitesExemplo(),
 };
+
+// Dias de pregão sintéticos de exemplo (valores inventados).
+function diasPolitesExemplo() {
+  const dias = [];
+  const d = new Date();
+  while (dias.length < 3) {
+    d.setDate(d.getDate() - 1);
+    if (d.getDay() === 0 || d.getDay() === 6) continue;
+    const i = dias.length;
+    dias.push({
+      data: d.toLocaleDateString('en-CA'),
+      abertura: {
+        resumo: `Abertura de exemplo ${i + 1}: futuros estáveis, agenda econômica leve e câmbio sem estresse.`,
+        numeros: [{ rotulo: 'Índice futuro', valor: '+0,10%' }, { rotulo: 'Câmbio', valor: '5,00' }],
+      },
+      fechamento: {
+        resumo: `Fechamento de exemplo ${i + 1}: índice encerrou perto da máxima do dia, volume dentro da média.`,
+        numeros: [{ rotulo: 'Índice', valor: '100.000 pts (+0,50%)' }, { rotulo: 'Volume', valor: 'R$ 10,00 bi' }],
+      },
+    });
+  }
+  return dias;
+}
 
 let rev = 0;
 let estado;
@@ -81,11 +106,64 @@ document.title = `Command Desk — ${abaAtual[0].toUpperCase()}${abaAtual.slice(
 $('#menu-btn').addEventListener('click', (e) => { e.stopPropagation(); $('#menu').hidden = !$('#menu').hidden; });
 document.addEventListener('click', () => { $('#menu').hidden = true; });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('#menu').hidden = true; });
-$$('#menu button').forEach((b) => b.addEventListener('click', () => {
-  const url = `?aba=${b.dataset.aba}`;
-  const janela = window.open(url, `command-desk-${b.dataset.aba}`);
-  if (janela) janela.focus(); else location.href = url;
-}));
+const ROTULOS_ABA = { diario: '📅 Diário', hub: '🌐 Hub', lab: '🧪 LAB', assistente: '💬 Assistente', code: '🛠️ Code', polites: '📈 Polites' };
+function ordemMenu() {
+  const conhecidas = Object.keys(ROTULOS_ABA);
+  const ordem = (Array.isArray(estado.menuOrdem) ? estado.menuOrdem : []).filter((a, i, l) => conhecidas.includes(a) && l.indexOf(a) === i);
+  for (const a of conhecidas) if (!ordem.includes(a)) ordem.push(a);
+  return ordem;
+}
+function renderMenu() {
+  const caixa = $('#menu-itens');
+  caixa.innerHTML = '';
+  ordemMenu().forEach((aba, idx) => {
+    const item = document.createElement('div');
+    item.className = 'menu-item'; item.dataset.aba = aba; item.dataset.idx = idx;
+    item.innerHTML = `<button type="button">${ROTULOS_ABA[aba]}</button><span class="alca" title="Arrastar para reordenar">⠿</span>`;
+    item.querySelector('button').addEventListener('click', () => {
+      const url = `?aba=${aba}`;
+      const janela = window.open(url, `command-desk-${aba}`);
+      if (janela) janela.focus(); else location.href = url;
+    });
+    arrastarPorPonteiro(item, item.querySelector('.alca'), (de, para) => {
+      estado.menuOrdem = ordemMenu();
+      const [movida] = estado.menuOrdem.splice(de, 1);
+      estado.menuOrdem.splice(para, 0, movida);
+      salvar(); renderMenu();
+    });
+    caixa.appendChild(item);
+  });
+}
+// Arrastar com Pointer Events: funciona com mouse e com toque, sem rolar a
+// página nem disparar o clique que abre a aba.
+function arrastarPorPonteiro(item, alca, aoMover) {
+  alca.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); e.stopPropagation();
+    const lista = item.parentElement;
+    const de = Number(item.dataset.idx);
+    let para = de;
+    item.classList.add('arrastando');
+    alca.setPointerCapture(e.pointerId);
+    const moverPonteiro = (ev) => {
+      const irmaos = [...lista.children];
+      para = irmaos.findIndex((el) => {
+        const r = el.getBoundingClientRect();
+        return ev.clientY < r.top + r.height / 2;
+      });
+      if (para === -1) para = irmaos.length - 1;
+    };
+    const soltar = () => {
+      alca.removeEventListener('pointermove', moverPonteiro);
+      alca.removeEventListener('pointerup', soltar);
+      alca.removeEventListener('pointercancel', soltar);
+      item.classList.remove('arrastando');
+      if (para !== de) aoMover(de, para);
+    };
+    alca.addEventListener('pointermove', moverPonteiro);
+    alca.addEventListener('pointerup', soltar);
+    alca.addEventListener('pointercancel', soltar);
+  });
+}
 
 // ---------- arrastar para reordenar (sem abrir o link) ----------
 function arrastavel(el, aoMover) {
@@ -369,7 +447,36 @@ $('#importar').addEventListener('change', async (e) => {
   salvar(); renderTudo();
 });
 
+// ---------- Polites: abertura/fechamento retráteis por dia ----------
+function blocoPolites(titulo, bloco) {
+  if (!bloco) return `<div class="polites-bloco"><h4>${titulo}</h4><p class="meta">Sem registro ainda.</p></div>`;
+  const numeros = (bloco.numeros || []).map((n) => `<span>${esc(n.rotulo)}: <strong>${esc(n.valor)}</strong></span>`).join('');
+  return `<div class="polites-bloco"><h4>${titulo}</h4><p>${esc(bloco.resumo)}</p>${numeros ? `<div class="polites-numeros">${numeros}</div>` : ''}</div>`;
+}
+function renderPolites() {
+  const dias = [...(estado.polites || [])].sort((a, b) => String(b.data).localeCompare(String(a.data))).slice(0, 7);
+  $('#polites-meta').textContent = dias.length ? `${dias.length} dia(s) de pregão` : '';
+  const caixa = $('#polites-dias');
+  caixa.innerHTML = dias.length ? '' : '<p class="diretriz">Nenhum dia de pregão registrado. Alimente pela rotina (POST /api/polites/alimentar).</p>';
+  dias.forEach((dia, idx) => {
+    const chave = `polites-${dia.data}`;
+    const recolhido = chave in estado.recolhidas ? estado.recolhidas[chave] : idx > 0;
+    const div = document.createElement('div');
+    div.className = `polites-dia${recolhido ? ' recolhido' : ''}`;
+    const rotulo = new Date(`${dia.data}T12:00:00`).toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' });
+    div.innerHTML = `<h3>${esc(rotulo)}<span class="seta">▾</span></h3>
+      <div class="polites-corpo">${blocoPolites('🌅 Abertura', dia.abertura)}${blocoPolites('🌇 Fechamento', dia.fechamento)}</div>`;
+    div.querySelector('h3').addEventListener('click', () => {
+      div.classList.toggle('recolhido');
+      estado.recolhidas[chave] = div.classList.contains('recolhido');
+      salvar();
+    });
+    caixa.appendChild(div);
+  });
+}
+
 function renderTudo() {
+  renderMenu(); renderPolites();
   renderAcesso(); renderHoje(); renderAcoes(); renderDecisoes();
   renderGrade(); renderLinhas($('#divergencias-lista'), estado.divergencias, salvar);
   renderHub(); renderLab(); renderInbox();

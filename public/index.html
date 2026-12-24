@@ -12,12 +12,10 @@
     <h1>Command Desk</h1>
     <span class="sub">painel pessoal editável e persistente</span>
     <button id="menu-btn" aria-label="Abrir menu de abas" aria-haspopup="true">☰</button>
-    <nav id="menu" hidden>
-      <button data-aba="diario">Diário</button>
-      <button data-aba="hub">Hub</button>
-      <button data-aba="lab">LAB</button>
-      <button data-aba="assistente">Assistente</button>
-      <button data-aba="code">Code</button>
+    <nav id="menu" hidden aria-label="Abas">
+      <!-- itens gerados pelo app.js na ordem salva; arraste pela alça ⠿ para reordenar -->
+      <div id="menu-itens"></div>
+      <p class="menu-dica">Arraste pela alça ⠿ para reordenar</p>
     </nav>
   </div>
   <div class="acesso">
@@ -129,6 +127,14 @@
         <button class="mini" type="submit">Enviar</button>
       </form>
       <div id="inbox-lista"></div>
+    </article>
+  </section>
+
+  <section data-pagina="polites" hidden>
+    <article class="card cor-polites">
+      <h2>📈 Polites — Aberturas &amp; Fechamentos da Última Semana <span class="meta" id="polites-meta"></span></h2>
+      <p class="diretriz">Resumo e números-chave da abertura (pré-pregão) e do fechamento de cada dia de pregão, alimentados pela sua rotina. Clique no dia para recolher/expandir. Dia sem pregão não aparece.</p>
+      <div id="polites-dias"></div>
     </article>
   </section>
 
