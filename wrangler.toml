@@ -1,0 +1,13 @@
+name = "command-desk"
+main = "src/worker.js"
+compatibility_date = "2026-01-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+# Crie o namespace e cole o id retornado:
+#   npx wrangler kv namespace create ESTADO
+[[kv_namespaces]]
+binding = "ESTADO"
+id = "SUBSTITUA_PELO_ID_DO_SEU_KV"

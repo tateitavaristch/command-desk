@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Command Desk — Painel Pessoal</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <div class="titulo">
+    <h1>Command Desk</h1>
+    <span class="sub">painel pessoal editável e persistente</span>
+    <button id="menu-btn" aria-label="Abrir menu de abas" aria-haspopup="true">☰</button>
+    <nav id="menu" hidden>
+      <button data-aba="diario">Diário</button>
+      <button data-aba="hub">Hub</button>
+      <button data-aba="lab">LAB</button>
+      <button data-aba="assistente">Assistente</button>
+      <button data-aba="code">Code</button>
+    </nav>
+  </div>
+  <div class="acesso">
+    <span class="acesso-rotulo">⚡ Acesso Rápido:</span>
+    <span id="acesso-lista"></span>
+    <button id="acesso-add" class="mini" title="Incluir botão">➕</button>
+  </div>
+  <form id="acesso-form" class="inline-form" hidden>
+    <input name="nome" placeholder="Nome do botão" required maxlength="120">
+    <input name="url" placeholder="https://…" required>
+    <button class="mini" type="submit">Incluir</button>
+    <button class="mini" type="button" data-cancelar>Cancelar</button>
+  </form>
+</header>
+
+<main>
+  <section data-pagina="diario">
+    <article class="card cor-hoje" data-secao="hoje">
+      <h2 class="secao-titulo">🗓️ Hoje — Planner &amp; Agenda <span class="meta" id="hoje-meta"></span><span class="seta">▾</span></h2>
+      <div class="secao-corpo">
+        <h3>Agenda</h3><div id="hoje-agenda" class="linhas"></div>
+        <h3>Prioridades</h3><div id="hoje-prioridades" class="linhas"></div>
+        <h3>Pendências</h3><div id="hoje-pendencias" class="linhas"></div>
+        <h3>Observações</h3>
+        <textarea id="hoje-observacoes" rows="2" placeholder="Observações do dia…"></textarea>
+      </div>
+    </article>
+
+    <article class="card cor-acoes" data-secao="acoes">
+      <h2 class="secao-titulo">✅ Ações do Dia <span class="meta">não cumprida rola para o dia seguinte</span><span class="seta">▾</span></h2>
+      <div class="secao-corpo">
+        <form id="acao-form" class="inline-form">
+          <input name="titulo" placeholder="Nova ação…" required maxlength="300">
+          <input name="prazo" type="date">
+          <select name="prioridade"><option value="alta">alta</option><option value="normal" selected>normal</option><option value="baixa">baixa</option></select>
+          <button class="mini" type="submit">Incluir</button>
+        </form>
+        <div id="acoes-lista"></div>
+      </div>
+    </article>
+
+    <article class="card cor-decisoes" data-secao="decisoes">
+      <h2 class="secao-titulo">🧭 Respostas &amp; Decisões <span class="meta">editáveis e persistentes</span><span class="seta">▾</span></h2>
+      <div class="secao-corpo">
+        <form id="decisao-form" class="inline-form">
+          <input name="assunto" placeholder="Assunto" maxlength="200">
+          <input name="texto" placeholder="Decisão / resposta" required maxlength="4000">
+          <input name="prazo" placeholder="Prazo" maxlength="100">
+          <input name="proximo" placeholder="Próximo passo" maxlength="500">
+          <button class="mini" type="submit">Registrar</button>
+        </form>
+        <div id="decisoes-lista"></div>
+      </div>
+    </article>
+
+    <article class="card cor-diario" data-secao="diario-bordo">
+      <h2 class="secao-titulo">📓 Diário de Bordo &amp; Registro de Execução Diária
+        <button id="copiar-md" class="mini discreto" type="button">📋 Copiar .md</button><span class="seta">▾</span></h2>
+      <div class="secao-corpo">
+        <p class="diretriz">Registro reflexivo diário. Diretriz: Problema → Execução → Evidência → Análise → Próxima ação.</p>
+        <h3>1. Prática &amp; Execução de Hoje</h3>
+        <textarea id="db-pratica" rows="2" placeholder="O que pratiquei hoje? Que caso ou exercício foi executado…"></textarea>
+        <h3>2. Hipóteses, Alertas &amp; Dificuldades</h3>
+        <textarea id="db-hipoteses" rows="2" placeholder="Que erro ou comportamento anômalo identifiquei? Que hipótese formulei…"></textarea>
+        <h3>3. Conhecimento Consolidado &amp; Próxima Ação</h3>
+        <textarea id="db-conhecimento" rows="2" placeholder="Qual conceito agora explico sem consultar? Qual a próxima ação prática…"></textarea>
+      </div>
+    </article>
+
+    <article class="card cor-grade" data-secao="grade">
+      <h2 class="secao-titulo">⏰ Grade Semanal &amp; Atividades por Hora <span class="meta" id="grade-meta"></span><span class="seta">▾</span></h2>
+      <div class="secao-corpo">
+        <div id="grade-tabela"></div>
+        <button id="grade-add" class="mini" type="button">➕ Incluir bloco</button>
+      </div>
+    </article>
+
+    <article class="card cor-divergencias" data-secao="divergencias">
+      <h2 class="secao-titulo">⚖️ Divergências da grade — sua decisão <span class="meta">editável e persistente</span><span class="seta">▾</span></h2>
+      <div class="secao-corpo"><div id="divergencias-lista" class="linhas"></div></div>
+    </article>
+  </section>
+
+  <section data-pagina="hub" hidden>
+    <div id="hub-secoes" class="hub-grade"></div>
+  </section>
+
+  <section data-pagina="lab" hidden>
+    <article class="card cor-lab">
+      <h2>🧪 Ativos Congelados, Arquivados &amp; Backlog Estratégico</h2>
+      <div class="lab-regras">
+        <p><strong>✅ Uso Permitido:</strong> estudar, testar, observar resultado real, errar, diagnosticar e registrar aprendizados.</p>
+        <p><strong>❌ Uso Proibido como Fuga:</strong> rearquitetar sem necessidade ou trocar de ferramenta por entusiasmo, sem caso de uso concreto.</p>
+      </div>
+      <table id="lab-tabela">
+        <thead><tr><th></th><th>Ativo / Ideia</th><th>Estado</th><th>Diretriz Estratégica</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <button id="lab-add" class="mini" type="button">➕ Incluir linha</button>
+    </article>
+  </section>
+
+  <section data-pagina="assistente" hidden>
+    <article class="card cor-assistente">
+      <h2>💬 Assistente &amp; Anotações</h2>
+      <p class="diretriz">Escreva aqui; a mensagem fica na caixa de entrada para o seu assistente (rotina agendada ou integração própria) ler e responder nesta seção. Não é tempo real.</p>
+      <form id="inbox-form" class="inline-form">
+        <input name="texto" placeholder="Mensagem ou anotação…" required maxlength="4000">
+        <button class="mini" type="submit">Enviar</button>
+      </form>
+      <div id="inbox-lista"></div>
+    </article>
+  </section>
+
+  <section data-pagina="code" hidden>
+    <article class="card cor-code">
+      <h2>🛠️ Code — estado e sincronização</h2>
+      <p id="sync-status" class="diretriz">Estado salvo localmente.</p>
+      <div class="inline-form">
+        <button id="sync-agora" class="mini" type="button">☁️ Sincronizar nuvem</button>
+        <button id="exportar" class="mini" type="button">Exportar JSON</button>
+        <label class="mini arquivo">Importar JSON<input id="importar" type="file" accept="application/json" hidden></label>
+      </div>
+      <p class="diretriz">Com o Worker publicado, o estado sincroniza pelo KV com controle de revisão. Sem servidor, tudo fica no navegador.</p>
+    </article>
+  </section>
+</main>
+
+<footer><span id="rodape-status"></span></footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "description": "Painel pessoal editável e persistente: hoje, ações que rolam sem se perder, decisões, grade semanal, hub de links por assunto e laboratório de ideias.",
+  "license": "MIT",
+  "name": "command-desk",
+  "private": true,
+  "scripts": {
+    "deploy": "npx wrangler deploy",
+    "dev": "npx wrangler dev",
+    "test": "node --test test/core.test.mjs test/worker.test.mjs"
+  },
+  "type": "module",
+  "version": "0.1.0"
+}
